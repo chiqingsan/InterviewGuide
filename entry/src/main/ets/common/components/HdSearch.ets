@@ -11,14 +11,20 @@ export struct HdSearch {
   bg: string = ''
   color: string = ''
   index: number = 0
+  private timer: number = -1
 
   aboutToAppear(): void {
-    setInterval(() => {
+    this.timer = setInterval(() => {
       if (this.categoryTitle.length !== 0) {
         this.ph = this.categoryTitle[this.index]
         this.index >= this.categoryTitle.length - 1 ? this.index = 0 : this.index++
       }
     }, 3000)
+  }
+
+  aboutToDisappear(): void {
+    clearInterval(this.timer)
+    this.timer = -1
   }
 
   build() {
