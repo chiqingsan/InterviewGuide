@@ -1,8 +1,7 @@
 import { promptAction } from '@kit.ArkUI'
 import { getUserData, iLoginDataModel } from '../models/UserData'
-import { picker } from '@kit.CoreFileKit'
+import { fileIo, picker } from '@kit.CoreFileKit'
 import { Logger } from '../common/utils/Logger'
-import fs from '@ohos.file.fs';
 import { emitter, request } from '@kit.BasicServicesKit'
 import { http } from '@kit.NetworkKit'
 import { HdHttp } from '../common/utils/Request'
@@ -57,14 +56,16 @@ struct ProfileEditPage {
   }
 
   // 拿到地址, 拷贝到应用的缓存目录. 然后上传图片
-  fileCopies(ImagePath: string) {
-    const file = fs.openSync(ImagePath, fs.OpenMode.READ_ONLY)
-
-    const filename = Date.now().toString()
-    const extension = ImagePath.slice(ImagePath.lastIndexOf(".") + 1)
-
-    console.log(`${getContext().cacheDir}/${filename}.${extension}`)
-    fs.copyFileSync(file.fd, `${getContext().cacheDir}/${filename}.${extension}`)
+  async fileCopies(ImagePath: string): Promise<string[]> {
+    const filename: string = Date.now().toString()
+    const extension: string = ImagePath.slice(ImagePath.lastIndexOf(".") + 1)
+    const cachePath: string = `${getContext().cacheDir}/${filename}.${extension}`
+    const file: fileIo.File = await fileIo.open(ImagePath, fileIo.OpenMode.READ_ONLY)
+    try {
+      await fileIo.copyFile(file.fd, cachePath)
+    } finally {
+      await fileIo.close(file)
+    }
 
     return [`internal://cache/${filename}.${extension}`, `${filename}.${extension}`, extension]
   }
@@ -135,7 +136,7 @@ struct ProfileEditPage {
                   // 确认ImagePath有数据
                   if (ImagePath) {
                     // 拿到地址数据
-                    const pathArr = this.fileCopies(ImagePath)
+                    const pathArr: string[] = await this.fileCopies(ImagePath)
 
                     // 开始准备上传图片
                     await this.uploadAnImage(pathArr)
